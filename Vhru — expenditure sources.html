@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vhru — expenditure sources</title>
+<style>
+:root{--bg:#fcfcfb;--surface:#f3f2ee;--text:#0b0b0b;--text2:#52514e;--muted:#898781;--line:#e1e0d9;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a19;--surface:#242422;--text:#f0efec;--text2:#c3c2b7;--muted:#898781;--line:#383835}}
+:root[data-theme="dark"]{--bg:#1a1a19;--surface:#242422;--text:#f0efec;--text2:#c3c2b7;--muted:#898781;--line:#383835}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+.sub{color:var(--text2);font-size:14px;margin:0 0 20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:0 0 20px}
+.tile{background:var(--surface);border-radius:8px;padding:12px 14px}
+.tile span{display:block;font-size:13px;color:var(--text2)}
+.tile b{font-size:22px;font-weight:500}
+.chart{position:relative;width:100%;height:320px;margin:0 0 20px}
+.wrap{overflow-x:auto}
+table{width:100%;min-width:480px;table-layout:fixed;border-collapse:collapse;font-size:13px}
+td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.n{color:var(--muted);font-variant-numeric:tabular-nums}
+.v{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.z td{color:var(--muted)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px}
+.sw.o{border:1px dashed var(--muted)}
+.bar{height:6px;border-radius:3px}
+.tot td{font-weight:500;border-bottom:0}
+</style></head><body><main>
+<h1>II. Vhru — expenditure sources</h1>
+<p class="sub">All 21 sectors, including those at 0%. Hover the ring for exact shares.</p>
+<div id="app"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const rows=[["General Administration & Governance", 2.83], ["Military & National Defence", 64.72], ["Public Order & Internal Security", 5.16], ["Education & Academic Development", 1.12], ["Science, Technology, Magic & Martial Development", 6.83], ["Alchemy, Medicine & Healing Development", 0.38], ["Healthcare & Public Health", 1.73], ["Social Protection & Welfare", 2.84], ["Economic Affairs & Industrial Development", 5.43], ["Energy & Utilities", 2.13], ["Transportation & Logistics", 2.36], ["Housing & Urban Development", 0.94], ["Environmental & Natural Preservation", 0.73], ["Arts, Culture & Heritage", 0.08], ["Sports & Competitive Development", 0.11], ["Guilds & Adventuring Administration", 0], ["Tourism, Recreation & Hospitality", 0], ["International Affairs & External Relations", 0.22], ["Debt & Financial Obligations", 0], ["Other Public Expenditure", 2.39], ["Colonies", 0]];
+const pal=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#e34948','#8fbbf0','#f5a583','#8fdcc0','#f6cf6e','#f3b9d0','#6fc26f','#f09a9a','#aaa0ec','#898781'];
+const fmt=n=>n.toFixed(2)+'%';
+const col={};
+const ranked=rows.map(r=>({n:r[0],v:r[1]})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v);
+let p=0;
+ranked.forEach(r=>{col[r.n]=r.n.indexOf('Science')===0?'#6250d6':pal[p++];});
+const total=Math.round(rows.reduce((s,r)=>s+r[1],0)*100)/100;
+const nz=rows.filter(r=>r[1]===0).length;
+const mx=ranked[0].v;
+const top3=ranked[0].v+ranked[1].v+ranked[2].v;
+const tile=(a,b)=>'<div class="tile"><span>'+a+'</span><b>'+b+'</b></div>';
+const trs=rows.map((r,i)=>{
+  const z=r[1]===0;
+  return '<tr class="'+(z?'z':'')+'"><td class="n">'+(i+1)+'</td><td><span class="sw'+(z?' o':'')+'" style="'+(z?'':'background:'+col[r[0]])+'"></span></td><td>'+r[0]+'</td><td class="v">'+fmt(r[1])+'</td><td style="padding-left:12px">'+(z?'<small>not drawn</small>':'<div class="bar" style="background:'+col[r[0]]+';width:'+Math.max(2,Math.round(r[1]/mx*100))+'%"></div>')+'</td></tr>';
+}).join('');
+document.getElementById('app').innerHTML='<div class="tiles">'+tile('Sectors drawn',ranked.length+' of 21')+tile('Top three combined',fmt(top3))+tile('Sectors at 0%',nz+' of 21')+'</div><div class="chart"><canvas id="c" role="img" aria-label="II. Vhru — expenditure sources doughnut chart. Largest: '+ranked[0].n+' '+fmt(ranked[0].v)+'">'+ranked.map(r=>r.n+' '+fmt(r.v)).join('; ')+'</canvas></div><div class="wrap"><table><colgroup><col style="width:28px"><col style="width:22px"><col><col style="width:68px"><col style="width:110px"></colgroup><tbody>'+trs+'<tr class="tot"><td></td><td></td><td>Total</td><td class="v">'+fmt(total)+'</td><td></td></tr></tbody></table></div>';
+new Chart(document.getElementById('c'),{type:'doughnut',data:{labels:ranked.map(r=>r.n),datasets:[{data:ranked.map(r=>r.v),backgroundColor:ranked.map(r=>col[r.n]),borderWidth:0,spacing:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+': '+fmt(c.parsed)}}}}});
+</script></body></html>
